@@ -1,0 +1,86 @@
+[project]
+name = "stack-v2-sync"
+version = "0.1.0"
+description = "Async GitHub sync + filtering pipeline to update The Stack v2 repo-index and manifests"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "Stack V2 Sync" }
+]
+dependencies = [
+  "typer>=0.9.0",
+  "httpx[http2]>=0.27.0",
+  "rich>=13.7.0",
+  "tqdm>=4.66.0",
+  "orjson>=3.9.10",
+  "datasets>=2.18.0",
+  "pyarrow>=14.0.0",
+  "fastparquet>=2023.8.0",
+  "tenacity>=8.2.0",
+  "aiofiles>=23.2.1",
+  "pytest>=8.0.0",
+  "ruff>=0.5.0",
+  "regex>=2025.7.34",
+]
+
+[project.scripts]
+stack-v2-sync = "stack_v2_sync.cli:app"
+format = "stack_v2_sync.tools:format_cli"
+lint = "stack_v2_sync.tools:lint_cli"
+fix = "stack_v2_sync.tools:fix_cli"
+pytest-run = "stack_v2_sync.tools:pytest_cli"
+
+[tool.ruff]
+line-length = 100
+
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "C", "UP", "TID", "PTH", "I", "W"]
+ignore = []
+
+# Allow fix for all enabled rules (when `--fix`) is provided.
+fixable = ["ALL"]
+unfixable = []
+
+# Allow unused variables when underscore-prefixed.
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.format]
+# Like Black, use double quotes for strings.
+quote-style = "double"
+
+# Like Black, indent with spaces, rather than tabs.
+indent-style = "space"
+
+# Like Black, respect magic trailing commas.
+skip-magic-trailing-comma = false
+
+# Like Black, automatically detect the appropriate line ending.
+line-ending = "auto"
+
+# Enable auto-formatting of code examples in docstrings. Markdown,
+# reStructuredText code/literal blocks and doctests are all supported.
+#
+# This is currently disabled by default, but it is planned for this
+# to be opt-out in the future.
+docstring-code-format = false
+
+# Set the line length limit used when formatting code snippets in
+# docstrings.
+#
+# This only has an effect when the `docstring-code-format` setting is
+# enabled.
+docstring-code-line-length = "dynamic"
+
+[build-system]
+requires = ["uv_build>=0.8.14"]
+build-backend = "uv_build"
+
+[project.optional-dependencies]
+analysis = [
+  "ty; python_version>='3.11'"
+]
