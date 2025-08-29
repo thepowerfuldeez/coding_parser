@@ -85,6 +85,67 @@ def schema(
 
 
 @app.command()
+def count(
+    dataset: str = typer.Option(
+        "bigcode/the-stack-v2-train-smol-ids", help="HF dataset repo-index (grouped by repos)"
+    ),
+    split: str = typer.Option("train", help="HF dataset split"),
+    streaming: bool = typer.Option(True, help="Use streaming dataset loading (HF)"),
+    min_stars: int = typer.Option(1, help="Skip repos with < this many stars"),
+    chunks: int = typer.Option(50, help="Total shards for chunking"),
+    limit: int | None = typer.Option(None, help="Limit sample for quicker estimate"),
+):
+    """Count total repos (after star filter) and per-chunk distribution.
+
+    Uses a stable hash of owner/repo to assign chunk in [0..chunks-1].
+    """
+    import hashlib
+    from datasets import load_dataset
+
+    def pick(fields: dict, *candidates: str) -> str | None:
+        for c in candidates:
+            if c in fields:
+                return fields[c]
+        return None
+
+    ds = load_dataset(dataset, split=split, streaming=streaming)
+    per = [0 for _ in range(chunks)]
+    total = 0
+    for i, rec in enumerate(ds):
+        if limit is not None and i >= limit:
+            break
+        url = pick(rec, "repo_url", "url", "homepage", "git_url") or ""
+        if not url:
+            continue
+        if url.startswith("git+"):
+            url = url[4:]
+        if url.endswith(".git"):
+            url = url[:-4]
+        if "github.com" not in url:
+            continue
+        full_name = url.split("github.com/")[-1].strip("/")
+        stars = 0
+        try:
+            stars = int(rec.get("star_events_count"))
+        except Exception:
+            try:
+                stars = int(rec["star_events_count"])  # type: ignore[index]
+            except Exception:
+                stars = 0
+        if stars < min_stars:
+            continue
+        h = int.from_bytes(hashlib.md5(full_name.encode("utf-8")).digest(), "big") % int(chunks)
+        per[h] += 1
+        total += 1
+
+    table = Table("chunk", "count")
+    for idx, n in enumerate(per):
+        table.add_row(str(idx), str(n))
+    console.print(table)
+    console.log(f"Total (stars >= {min_stars}): {total}; chunks={chunks}; avg per chunk ≈ {total // max(1, chunks)}")
+
+
+@app.command()
 def diff(
     since: str | None = typer.Option(
         None, help="Override repo visit_date; ISO date/time like 2024-04-01"
